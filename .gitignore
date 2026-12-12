@@ -2,8 +2,9 @@
 __pycache__/
 .ipynb_checkpoints/
 .DS_Store
-# сырые данные скачиваются ноутбуком (корпус новостей 230 МБ больше лимита GitHub)
-data/raw/
+# снимок сырых данных лежит в data/raw; корпус новостей (230 МБ) больше лимита GitHub,
+# ноутбук скачивает его сам с Hugging Face
+data/raw/coindesk_news_2020_2025.csv
 # промежуточные копии витрины из сравнения форматов хранения (пересоздаются ноутбуком)
 data/processed/wide.csv
 data/processed/wide.pkl

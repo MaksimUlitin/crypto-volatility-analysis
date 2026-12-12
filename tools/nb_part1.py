@@ -51,6 +51,17 @@ pd.set_option("display.max_columns", 40)
 pd.set_option("display.width", 160)
 plt.rcParams.update({"figure.dpi": 110, "axes.grid": True, "grid.alpha": 0.3})
 
+# Если ноутбук открыт отдельно от репозитория (например, в Google Colab), рядом нет папки data/raw
+# со снимком сырых данных. Тогда клонируем репозиторий и работаем внутри него: так ноутбук проходит
+# «Run all» с нуля и даёт те же цифры, что в пояснительной записке.
+REPO_URL = "https://github.com/MaksimUlitin/crypto-volatility-analysis.git"
+if not (Path.cwd() / "data" / "raw" / "binance_hourly.json").exists():
+    repo_dir = Path.cwd() / "crypto-volatility-analysis"
+    if not repo_dir.exists():
+        subprocess.check_call(["git", "clone", "--depth", "1", REPO_URL, str(repo_dir)])
+    os.chdir(repo_dir)
+    print("Работаю в", repo_dir)
+
 BASE = Path.cwd()
 RAW = BASE / "data" / "raw"
 PROC = BASE / "data" / "processed"
@@ -62,6 +73,10 @@ REFRESH = False          # True: скачать все источники зан
 START = "2020-01-01"     # начало периода исследования
 SEED = 42
 HEADERS = {"User-Agent": "Mozilla/5.0 (coursework; educational use)"}
+# Зеркало публичных рыночных данных Binance. Основной адрес api.binance.com отвечает HTTP 451
+# на запросы из США (там работают серверы Google Colab), а data-api.binance.vision доступен везде.
+BINANCE_API = "https://data-api.binance.vision/api/v3"
+HOURLY_END = "2026-12-08 14:00"   # конец окна часовых свечей: фиксирован, чтобы результаты воспроизводились
 
 # %% [markdown]
 # ### Инструмент для замеров времени
@@ -357,7 +372,7 @@ metals_raw.head(8)
 # 1. **Alternative.me Fear & Greed Index.** Ежедневный индекс настроения крипторынка от 0 (крайний страх) до 100 (крайняя жадность) с текстовой категорией. С 2018 года, без ключа.
 # 2. **Yahoo Finance chart API.** Дневные котировки внешних рынков: S&P 500 (`^GSPC`), Nasdaq (`^IXIC`), индекс страха фондового рынка VIX (`^VIX`), индекс доллара (`DX-Y.NYB`), золото (`GC=F`). Ответ вложенный: `chart → result[0] → timestamp` и `indicators → quote[0] → open/high/low/close/volume`.
 # 3. **CoinGecko.** Текущие рыночные метаданные монет: капитализация, ранг, предложение монет, исторический максимум, а из карточки монеты список категорий и алгоритм хеширования. Это вложенные объекты, их разворачиваю через `json_normalize`.
-# 4. **Binance REST API.** Часовые свечи за последний год, чтобы посмотреть внутридневные паттерны (в какие часы рынок самый нервный). Ответ приходит массивом массивов, а за один запрос API отдаёт не больше 1000 свечей, так что приходится листать страницы.
+# 4. **Binance REST API.** Часовые свечи за год (с 08.12.2025 по 08.12.2026), чтобы посмотреть внутридневные паттерны (в какие часы рынок самый нервный). Ответ приходит массивом массивов, а за один запрос API отдаёт не больше 1000 свечей, так что приходится листать страницы.
 
 # %%
 def cached_json(name, fetch):
@@ -440,11 +455,11 @@ cg_raw[["cg_id", "symbol", "market_cap_rank", "market_cap", "total_volume", "cir
 
 # %%
 def fetch_binance_hourly(sym, days=365):
-    end = int(time.time() * 1000)
+    end = int(pd.Timestamp(HOURLY_END, tz="UTC").timestamp() * 1000)
     start = end - days * 24 * 3600 * 1000
     rows = []
     while start < end:
-        batch = get("https://api.binance.com/api/v3/klines",
+        batch = get(f"{BINANCE_API}/klines",
                     {"symbol": f"{sym}USDT", "interval": "1h", "startTime": start, "limit": 1000})
         if not batch:
             break

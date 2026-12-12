@@ -507,7 +507,7 @@ def upsert_new_days(con, symbols, until=None):
     for s in symbols:
         last = con.execute("SELECT MAX(date) FROM daily_prices WHERE symbol = ?", (s,)).fetchone()[0]
         start_ms = int((pd.Timestamp(last) + pd.Timedelta(days=1)).timestamp() * 1000)
-        batch = get("https://api.binance.com/api/v3/klines",
+        batch = get(f"{BINANCE_API}/klines",
                     {"symbol": f"{s}USDT", "interval": "1d", "startTime": start_ms, "limit": 1000})
         rows = [(s, pd.to_datetime(k[0], unit="ms").strftime("%Y-%m-%d"), float(k[1]), float(k[2]), float(k[3]),
                  float(k[4]), float(k[5]), float(k[7]), int(k[8])) for k in batch

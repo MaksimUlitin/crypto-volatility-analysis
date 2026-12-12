@@ -43,7 +43,7 @@ def upsert_prices(con):
         start = pd.Timestamp(last) + pd.Timedelta(days=1) if last else pd.Timestamp("2020-01-01")
         rows = []
         while True:
-            batch = get("https://api.binance.com/api/v3/klines",
+            batch = get("https://data-api.binance.vision/api/v3/klines",
                         {"symbol": f"{s}USDT", "interval": "1d", "startTime": int(start.timestamp() * 1000), "limit": 1000})
             # последняя свеча ещё не закрыта (текущие сутки), её не сохраняем
             closed = [k for k in batch if k[6] < time.time() * 1000]
