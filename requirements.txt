@@ -1,0 +1,14 @@
+pandas>=3.0
+numpy>=2.0
+pyarrow>=20
+requests>=2.32
+lxml>=6.0
+scikit-learn>=1.7
+scipy>=1.15
+statsmodels>=0.15
+arch>=8.0
+vaderSentiment==3.3.2
+matplotlib>=3.10
+plotly>=6.0
+jupyter
+nbformat

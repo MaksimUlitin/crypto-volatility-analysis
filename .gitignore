@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+# сырые данные скачиваются ноутбуком (корпус новостей 230 МБ больше лимита GitHub)
+data/raw/
+# промежуточные копии витрины из сравнения форматов хранения (пересоздаются ноутбуком)
+data/processed/wide.csv
+data/processed/wide.pkl
+data/processed/wide.db
+data/processed/crypto.db
