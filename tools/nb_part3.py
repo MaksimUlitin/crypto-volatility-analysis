@@ -493,6 +493,7 @@ h3.sort_values("эффект (ранг. бисер.)", key=abs, ascending=False)
 # Отдельно проверяю направление связи между новостями и волатильностью тестом Грейнджера: помогает ли прошлое число новостей предсказать волатильность сверх её собственного прошлого, и наоборот.
 
 # %%
+import contextlib, io
 from statsmodels.tsa.stattools import grangercausalitytests
 
 gdf = pd.DataFrame({"vol": np.log(mkt.mkt_vol), "news": np.log1p(md.news_count),
@@ -501,7 +502,8 @@ gdf = gdf.diff().dropna()       # разности: убираем тренд в
 g_rows = []
 with timer("анализ", "Тесты Грейнджера (лаги 1–3)"):
     for cause, effect in [("news", "vol"), ("vol", "news"), ("neg", "vol"), ("vol", "neg"), ("fng", "vol"), ("vol", "fng")]:
-        res = grangercausalitytests(gdf[[effect, cause]], maxlag=3)
+        with contextlib.redirect_stdout(io.StringIO()):   # старые statsmodels печатают каждый тест
+            res = grangercausalitytests(gdf[[effect, cause]], maxlag=3)
         g_rows.append({"причина → следствие": f"{cause} → {effect}",
                        **{f"p (лаг {l})": res[l][0]["ssr_ftest"][1] for l in (1, 2, 3)}})
 granger = pd.DataFrame(g_rows).set_index("причина → следствие")
